@@ -21,9 +21,6 @@ public record CourseRequest(
         Level level,
 
         @NotNull(message = "Category is required")
-        Long categoryId,
-
-        @NotNull(message = "Teacher is required")
-        Long teacherId
+        Long categoryId
 ) {
 }

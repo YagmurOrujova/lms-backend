@@ -1,5 +1,6 @@
 package com.example.lms.service;
 
+import com.example.lms.config.SecurityUtils;
 import com.example.lms.dto.SectionRequest;
 import com.example.lms.dto.SectionResponse;
 import com.example.lms.entity.Course;
@@ -29,6 +30,10 @@ public class SectionService {
     public SectionResponse create(Long courseId, SectionRequest request) {
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Course not found"));
+
+        if (!course.getTeacher().getId().equals(SecurityUtils.getCurrentUserId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only edit your own courses");
+        }
 
         int nextOrder = (int) sectionRepository.countByCourseId(courseId) + 1;
 

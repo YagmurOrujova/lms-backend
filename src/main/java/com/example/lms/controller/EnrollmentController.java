@@ -1,9 +1,7 @@
 package com.example.lms.controller;
 
-import com.example.lms.dto.EnrollmentRequest;
 import com.example.lms.dto.EnrollmentResponse;
 import com.example.lms.service.EnrollmentService;
-import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,9 +19,8 @@ public class EnrollmentController {
     }
 
     @PostMapping("/courses/{courseId}/enrollments")
-    public ResponseEntity<EnrollmentResponse> enroll(@PathVariable Long courseId,
-                                                     @Valid @RequestBody EnrollmentRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(enrollmentService.enroll(courseId, request));
+    public ResponseEntity<EnrollmentResponse> enroll(@PathVariable Long courseId) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(enrollmentService.enroll(courseId));
     }
 
     @GetMapping("/students/{studentId}/enrollments")

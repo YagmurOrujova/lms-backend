@@ -1,6 +1,6 @@
 package com.example.lms.service;
 
-import com.example.lms.dto.EnrollmentRequest;
+import com.example.lms.config.SecurityUtils;
 import com.example.lms.dto.EnrollmentResponse;
 import com.example.lms.entity.Course;
 import com.example.lms.entity.Enrollment;
@@ -32,19 +32,15 @@ public class EnrollmentService {
     }
 
     @Transactional
-    public EnrollmentResponse enroll(Long courseId, EnrollmentRequest request) {
+    public EnrollmentResponse enroll(Long courseId) {
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Course not found"));
 
-        User student = userRepository.findById(request.studentId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Student not found"));
-
-        if (student.getRole() != Role.STUDENT) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User is not a student");
-        }
+        User student = userRepository.findById(SecurityUtils.getCurrentUserId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
 
         if (enrollmentRepository.existsByStudentIdAndCourseId(student.getId(), courseId)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Student is already enrolled in this course");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You are already enrolled in this course");
         }
 
         Enrollment enrollment = Enrollment.builder()
@@ -57,6 +53,10 @@ public class EnrollmentService {
 
     @Transactional(readOnly = true)
     public List<EnrollmentResponse> getByStudent(Long studentId) {
+        boolean isOwner = studentId.equals(SecurityUtils.getCurrentUserId());
+        if (!isOwner && !SecurityUtils.hasRole(Role.ADMIN)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only view your own enrollments");
+        }
         if (!userRepository.existsById(studentId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Student not found");
         }

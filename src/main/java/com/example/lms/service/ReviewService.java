@@ -1,11 +1,11 @@
 package com.example.lms.service;
 
+import com.example.lms.config.SecurityUtils;
 import com.example.lms.dto.ReviewRequest;
 import com.example.lms.dto.ReviewResponse;
 import com.example.lms.entity.Course;
 import com.example.lms.entity.Review;
 import com.example.lms.entity.User;
-import com.example.lms.enums.Role;
 import com.example.lms.repository.CourseRepository;
 import com.example.lms.repository.EnrollmentRepository;
 import com.example.lms.repository.ReviewRepository;
@@ -40,12 +40,8 @@ public class ReviewService {
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Course not found"));
 
-        User student = userRepository.findById(request.studentId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Student not found"));
-
-        if (student.getRole() != Role.STUDENT) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User is not a student");
-        }
+        User student = userRepository.findById(SecurityUtils.getCurrentUserId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
 
         if (!enrollmentRepository.existsByStudentIdAndCourseId(student.getId(), courseId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only enrolled students can review this course");

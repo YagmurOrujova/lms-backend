@@ -1,10 +1,12 @@
 package com.example.lms.service;
 
+import com.example.lms.config.SecurityUtils;
 import com.example.lms.dto.ProgressResponse;
 import com.example.lms.entity.Enrollment;
 import com.example.lms.entity.Lesson;
 import com.example.lms.entity.LessonProgress;
 import com.example.lms.enums.EnrollmentStatus;
+import com.example.lms.enums.Role;
 import com.example.lms.repository.EnrollmentRepository;
 import com.example.lms.repository.LessonProgressRepository;
 import com.example.lms.repository.LessonRepository;
@@ -31,6 +33,10 @@ public class LessonProgressService {
     @Transactional
     public ProgressResponse completeLesson(Long enrollmentId, Long lessonId) {
         Enrollment enrollment = findEnrollment(enrollmentId);
+
+        if (!isOwner(enrollment)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This is not your enrollment");
+        }
 
         Lesson lesson = lessonRepository.findById(lessonId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Lesson not found"));
@@ -60,7 +66,17 @@ public class LessonProgressService {
 
     @Transactional(readOnly = true)
     public ProgressResponse getProgress(Long enrollmentId) {
-        return buildProgress(findEnrollment(enrollmentId));
+        Enrollment enrollment = findEnrollment(enrollmentId);
+
+        if (!isOwner(enrollment) && !SecurityUtils.hasRole(Role.ADMIN)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only view your own progress");
+        }
+
+        return buildProgress(enrollment);
+    }
+
+    private boolean isOwner(Enrollment enrollment) {
+        return enrollment.getStudent().getId().equals(SecurityUtils.getCurrentUserId());
     }
 
     private Enrollment findEnrollment(Long enrollmentId) {

@@ -1,12 +1,12 @@
 package com.example.lms.service;
 
+import com.example.lms.config.SecurityUtils;
 import com.example.lms.dto.CourseRequest;
 import com.example.lms.dto.CourseResponse;
 import com.example.lms.entity.Category;
 import com.example.lms.entity.Course;
 import com.example.lms.entity.User;
 import com.example.lms.enums.Level;
-import com.example.lms.enums.Role;
 import com.example.lms.repository.CategoryRepository;
 import com.example.lms.repository.CourseRepository;
 import com.example.lms.repository.ReviewRepository;
@@ -39,11 +39,8 @@ public class CourseService {
 
     @Transactional
     public CourseResponse create(CourseRequest request) {
-        User teacher = userRepository.findById(request.teacherId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Teacher not found"));
-        if (teacher.getRole() != Role.TEACHER) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User is not a teacher");
-        }
+        User teacher = userRepository.findById(SecurityUtils.getCurrentUserId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
 
         Category category = categoryRepository.findById(request.categoryId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
